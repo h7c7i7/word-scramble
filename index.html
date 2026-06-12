@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>單詞拼圖</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #0f0f1a;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 6px;
+      letter-spacing: 2px;
+      color: #a78bfa;
+    }
+
+    .subtitle {
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 40px;
+      margin-bottom: 30px;
+    }
+
+    .stat {
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: bold;
+      color: #a78bfa;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .card {
+      background: #1a1a2e;
+      border: 1px solid #2d2d4e;
+      border-radius: 16px;
+      padding: 40px;
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+    }
+
+    .timer-bar-wrap {
+      background: #2d2d4e;
+      border-radius: 99px;
+      height: 8px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      border-radius: 99px;
+      background: #a78bfa;
+      transition: width 0.2s linear, background 0.3s;
+    }
+
+    .scrambled {
+      font-size: 2.8rem;
+      font-weight: bold;
+      letter-spacing: 8px;
+      margin-bottom: 10px;
+      color: #e2e8f0;
+      min-height: 60px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: #666;
+      margin-bottom: 24px;
+      min-height: 20px;
+    }
+
+    .letter-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 24px;
+      min-height: 56px;
+    }
+
+    .letter-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      border: 2px solid #a78bfa;
+      background: transparent;
+      color: #a78bfa;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .letter-btn:hover:not(:disabled) {
+      background: #a78bfa;
+      color: #fff;
+    }
+
+    .letter-btn:disabled {
+      opacity: 0.2;
+      cursor: default;
+    }
+
+    .answer-slots {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 24px;
+      min-height: 56px;
+      flex-wrap: wrap;
+    }
+
+    .slot {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      border: 2px solid #444;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #e2e8f0;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .slot.filled {
+      border-color: #7c3aed;
+      background: #2d1b69;
+    }
+
+    .slot.filled:hover {
+      border-color: #f43f5e;
+      background: #3b0f1f;
+      color: #f43f5e;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .btn {
+      padding: 10px 24px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-primary {
+      background: #a78bfa;
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: #7c3aed; }
+
+    .btn-ghost {
+      background: transparent;
+      color: #666;
+      border: 1px solid #333;
+    }
+
+    .btn-ghost:hover { color: #999; border-color: #555; }
+
+    .message {
+      font-size: 1.1rem;
+      font-weight: bold;
+      min-height: 28px;
+      margin-bottom: 16px;
+      transition: color 0.3s;
+    }
+
+    .msg-correct { color: #34d399; }
+    .msg-wrong   { color: #f43f5e; }
+    .msg-info    { color: #a78bfa; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+    }
+
+    .overlay-card {
+      background: #1a1a2e;
+      border: 1px solid #2d2d4e;
+      border-radius: 20px;
+      padding: 48px 40px;
+      text-align: center;
+      max-width: 360px;
+      width: 90%;
+    }
+
+    .overlay-card h2 { font-size: 1.8rem; margin-bottom: 12px; color: #a78bfa; }
+    .overlay-card p  { color: #aaa; margin-bottom: 28px; font-size: 0.95rem; }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+
+<h1>單詞拼圖</h1>
+<p class="subtitle">還原被打亂的單詞，越快越好！</p>
+
+<div class="stats">
+  <div class="stat">
+    <div class="stat-value" id="score">0</div>
+    <div class="stat-label">分數</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value" id="streak">0</div>
+    <div class="stat-label">連勝🔥</div>
+  </div>
+  <div class="stat">
+    <div class="stat-value" id="best">0</div>
+    <div class="stat-label">最高連勝</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="timer-bar-wrap">
+    <div class="timer-bar" id="timerBar"></div>
+  </div>
+
+  <div class="scrambled" id="scrambled">???</div>
+  <div class="hint" id="hint"></div>
+
+  <div class="letter-buttons" id="letterButtons"></div>
+  <div class="answer-slots" id="answerSlots"></div>
+
+  <div class="message" id="message"></div>
+
+  <div class="actions">
+    <button class="btn btn-ghost" onclick="skipWord()">跳過</button>
+    <button class="btn btn-primary" onclick="clearAnswer()">清除</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="overlay-card">
+    <h2 id="overlayTitle">時間到！</h2>
+    <p id="overlayMsg"></p>
+    <button class="btn btn-primary" onclick="startGame()">再玩一次</button>
+  </div>
+</div>
+
+<script>
+const WORDS = [
+  { word: 'APPLE',    hint: '一種紅色或綠色的水果' },
+  { word: 'BRIDGE',   hint: '連接兩岸的建築' },
+  { word: 'CASTLE',   hint: '古代國王住的地方' },
+  { word: 'DRAGON',   hint: '傳說中會噴火的生物' },
+  { word: 'EARTH',    hint: '我們住的星球' },
+  { word: 'FOREST',   hint: '很多樹的地方' },
+  { word: 'GARDEN',   hint: '種花種菜的地方' },
+  { word: 'HARBOR',   hint: '船隻停靠的地方' },
+  { word: 'ISLAND',   hint: '四面環水的陸地' },
+  { word: 'JUNGLE',   hint: '熱帶叢林' },
+  { word: 'KNIGHT',   hint: '中世紀的武裝騎士' },
+  { word: 'LEMON',    hint: '黃色的酸味水果' },
+  { word: 'MIRROR',   hint: '可以看到自己的東西' },
+  { word: 'NIGHT',    hint: '太陽下山之後' },
+  { word: 'OCEAN',    hint: '最大的水體' },
+  { word: 'PLANET',   hint: '繞著恆星轉的天體' },
+  { word: 'QUEEN',    hint: '女性君主' },
+  { word: 'RIVER',    hint: '流向大海的水流' },
+  { word: 'STORM',    hint: '有雷電的惡劣天氣' },
+  { word: 'TOWER',    hint: '高聳的建築物' },
+  { word: 'UMBRELLA', hint: '下雨時用來遮雨的工具' },
+  { word: 'VALLEY',   hint: '兩山之間的低地' },
+  { word: 'WINTER',   hint: '四季中最冷的季節' },
+  { word: 'YELLOW',   hint: '香蕉的顏色' },
+  { word: 'ZEBRA',    hint: '黑白條紋的動物' },
+];
+
+const TIME_LIMIT = 15;
+
+let currentWord = '';
+let currentHint = '';
+let scrambledLetters = [];
+let answerLetters = [];
+let usedIndices = [];
+let score = 0;
+let streak = 0;
+let best = 0;
+let timeLeft = TIME_LIMIT;
+let timer = null;
+let answered = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function pickWord() {
+  const item = WORDS[Math.floor(Math.random() * WORDS.length)];
+  currentWord = item.word;
+  currentHint = item.hint;
+  let letters = currentWord.split('');
+  // ensure scrambled differs from original
+  let sc;
+  do { sc = shuffle(letters); } while (sc.join('') === currentWord);
+  scrambledLetters = sc;
+}
+
+function renderLetterButtons() {
+  const container = document.getElementById('letterButtons');
+  container.innerHTML = '';
+  scrambledLetters.forEach((ch, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'letter-btn';
+    btn.textContent = ch;
+    btn.dataset.index = i;
+    btn.disabled = usedIndices.includes(i);
+    btn.onclick = () => pickLetter(i);
+    container.appendChild(btn);
+  });
+}
+
+function renderAnswerSlots() {
+  const container = document.getElementById('answerSlots');
+  container.innerHTML = '';
+  for (let i = 0; i < currentWord.length; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (answerLetters[i] !== undefined ? ' filled' : '');
+    slot.textContent = answerLetters[i] !== undefined ? answerLetters[i].ch : '';
+    if (answerLetters[i] !== undefined) {
+      const idx = i;
+      slot.onclick = () => removeLetter(idx);
+    }
+    container.appendChild(slot);
+  }
+}
+
+function pickLetter(scramIdx) {
+  const slotIdx = answerLetters.length;
+  if (slotIdx >= currentWord.length) return;
+  answerLetters.push({ ch: scrambledLetters[scramIdx], scramIdx });
+  usedIndices.push(scramIdx);
+  renderLetterButtons();
+  renderAnswerSlots();
+
+  if (answerLetters.length === currentWord.length) {
+    checkAnswer();
+  }
+}
+
+function removeLetter(slotIdx) {
+  if (answered) return;
+  const removed = answerLetters.splice(slotIdx, 1)[0];
+  usedIndices = usedIndices.filter(i => i !== removed.scramIdx);
+  renderLetterButtons();
+  renderAnswerSlots();
+  setMessage('', '');
+}
+
+function clearAnswer() {
+  if (answered) return;
+  answerLetters = [];
+  usedIndices = [];
+  renderLetterButtons();
+  renderAnswerSlots();
+  setMessage('', '');
+}
+
+function checkAnswer() {
+  answered = true;
+  const attempt = answerLetters.map(a => a.ch).join('');
+  if (attempt === currentWord) {
+    const bonus = Math.ceil(timeLeft / TIME_LIMIT * 10);
+    score += 10 + bonus;
+    streak++;
+    if (streak > best) best = streak;
+    updateStats();
+    setMessage(`正確！+${10 + bonus} 分 🎉`, 'msg-correct');
+    clearInterval(timer);
+    setTimeout(nextRound, 1200);
+  } else {
+    streak = 0;
+    updateStats();
+    setMessage('不對，再試試！', 'msg-wrong');
+    clearAnswer();
+    answered = false;
+  }
+}
+
+function skipWord() {
+  if (answered) return;
+  streak = 0;
+  updateStats();
+  setMessage(`答案是：${currentWord}`, 'msg-info');
+  clearInterval(timer);
+  setTimeout(nextRound, 1500);
+}
+
+function setMessage(text, cls) {
+  const el = document.getElementById('message');
+  el.textContent = text;
+  el.className = 'message ' + (cls || '');
+}
+
+function updateStats() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('streak').textContent = streak;
+  document.getElementById('best').textContent = best;
+}
+
+function startTimer() {
+  timeLeft = TIME_LIMIT;
+  const bar = document.getElementById('timerBar');
+  bar.style.width = '100%';
+  bar.style.background = '#a78bfa';
+  clearInterval(timer);
+  timer = setInterval(() => {
+    timeLeft -= 0.1;
+    const pct = Math.max(0, timeLeft / TIME_LIMIT * 100);
+    bar.style.width = pct + '%';
+    if (pct < 30) bar.style.background = '#f43f5e';
+    else if (pct < 60) bar.style.background = '#fbbf24';
+    if (timeLeft <= 0) {
+      clearInterval(timer);
+      timeUp();
+    }
+  }, 100);
+}
+
+function timeUp() {
+  answered = true;
+  streak = 0;
+  updateStats();
+  showOverlay('時間到！', `答案是：${currentWord}\n最終得分：${score}`);
+}
+
+function nextRound() {
+  answered = false;
+  answerLetters = [];
+  usedIndices = [];
+  pickWord();
+  document.getElementById('scrambled').textContent = scrambledLetters.join(' ');
+  document.getElementById('hint').textContent = '提示：' + currentHint;
+  renderLetterButtons();
+  renderAnswerSlots();
+  setMessage('', '');
+  startTimer();
+}
+
+function startGame() {
+  hideOverlay();
+  score = 0;
+  streak = 0;
+  best = 0;
+  updateStats();
+  nextRound();
+}
+
+function showOverlay(title, msg) {
+  document.getElementById('overlayTitle').textContent = title;
+  document.getElementById('overlayMsg').textContent = msg;
+  document.getElementById('overlay').classList.remove('hidden');
+}
+
+function hideOverlay() {
+  document.getElementById('overlay').classList.add('hidden');
+}
+
+startGame();
+</script>
+</body>
+</html>
